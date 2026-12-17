@@ -1,0 +1,37 @@
+# Touchline research: what to build next
+
+**Recommended next demo: an opponent-specific workload map plus a clinician-owned return-to-play overlay.** Keep public replay, synthetic clinical cases, and any future real club data visibly separate. The live prototype's 105 × 68 m pitch is the Melbourne–Auckland data, not a scale model of Craven Cottage. [Fulham lists the real Cottage at 100 × 65 m](https://www.fulhamfc.com/more/frequently-asked-questions/craven-cottage/).
+
+The Premier League schedule checked 17 December 2026 listed Brighton at the Cottage on 26 December and Arsenal at the Cottage on 30 December. That is a concrete two-fixture demo: compare role-specific workloads across opponents and a four-day league turnaround on the same pitch. Refresh the official schedule and include cup minutes, training, travel and each player's actual exposure before calling it a recovery comparison.
+
+| Project | How it works | First evidence checkpoint |
+|---|---|---|
+| Fixture Twin | Load the next home/away fixture from the [official schedule](https://www.premierleague.com/en/clubs/54/fulham). Use opponent match data to show which phases repeatedly demand longer sprints, braking, or rapid changes of direction. Configure dimensions and tactics separately; PPDA summarizes pressing, not an individual player's load. | Compare predicted zone exposure with held-out player tracking. Do not simulate a named opponent from PPDA alone. |
+| Surface Atlas | Join measured surface hardness, rotational traction, moisture, temperature and grass coverage to a pitch grid, with timestamp and uncertainty. Toggle a synthetic wet/normal scenario if no measurements exist. | Compare effort patterns after adjusting for playing role, boots, team direction, weather and exposure. Never call an unmeasured patch injury-prone. |
+| Return-to-Play Timeline | Link injury episode, functional tests, imaging report, prescribed constraints and timestamped workloads. Show which moments exceeded the clinician-entered exposure envelope and which inputs are old or missing. | Audit against clinician review; start with synthetic cases. No automated clearance or substitution. |
+| Movement Lab | Use multi-view markerless motion capture for pre/post rehab movement, with pose confidence, side comparisons and synced video. Browser renders movement and measurement uncertainty, not tissue strain. | Compare against marker-based motion capture and force plates; [OpenCap validation](https://doi.org/10.1016/j.jbiomech.2024.112200) found weaker agreement for frontal/transverse motion than for sagittal motion. |
+
+## How to identify zones without mistaking exposure for risk
+
+1. Bin player coordinates in a common attacking orientation and tag the **movement and context**: high-speed running relative to personal maximum, braking/cutting, pressing, tackling, landing, or post-kick balance. Label extrapolated and missing tracking and report coverage.
+2. Make a layer per movement and role, per 100 player-minutes or per 100 comparable efforts, rather than raw counts. Display the denominator and suppress sparse cells. Compare both absolute and per-exposure results; physical pitch conditions and tactical zones differ.
+3. If outcomes are available, use clinician-adjudicated time-loss/recurrent injuries and exposure time with the [football-specific IOC/FIFA definitions](https://pmc.ncbi.nlm.nih.gov/articles/PMC10646851/). Match comparable efforts or fit a hierarchical time-to-event model; hold out whole players/teams/seasons, and compare calibration, false alarms per match and net benefit against simple baselines. No outcomes means an exposure map, not an injury map.
+
+[Video review of 134 professional men's ACL injuries](https://bjsm.bmj.com/content/54/23/1423) identified characteristic situations including pressing/tackling and regaining balance after kicking. That describes mechanisms, not the injury rate for those situations. A [GPS/video study](https://www.jsams.org/article/S1440-2440(23)00180-9/fulltext) observed high-speed running preceding many hamstring injuries; a [systematic review](https://pmc.ncbi.nlm.nih.gov/articles/PMC7534932/) found no universally predictive GPS workload metric. Model each tissue and endpoint separately and validate before any use in decisions.
+
+## Clinical fusion
+
+| Source | Useful fields and appropriate role | Guardrail |
+|---|---|---|
+| Clinical exam and athlete report | Affected muscle/side, injury mechanism, pain, symptom trajectory, return-to-sport stage, clinician availability and permitted exposures. | Clinical team owns interpretation; missing data are unknown, not normal. |
+| MRI / ultrasound | Modality, report date, side and anatomy, grade/classification such as BAMIC if documented, tendon involvement, report provenance and clinician interpretation. | Use targeted imaging for an indication; anatomy/imaging support classification, not standalone return-to-play clearance. [London hamstring consensus](https://bjsm.bmj.com/content/57/5/254). |
+| Labs / performance | CK with units, assay, collection time relative to training and personal trend; strength/hop/jump, fatigue/soreness, asymmetry with test protocol, prior injury and exposure. | CK can remain elevated after performance recovers and is nonspecific. Do not treat a single CK or asymmetry number as an injury threshold. [Post-match recovery review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5841509/). |
+
+Keep raw images in PACS / DICOMweb and link via FHIR [ImagingStudy](https://hl7.org/fhir/R4/imagingstudy.html) and [DiagnosticReport](https://hl7.org/fhir/R4/diagnosticreport.html); use coded, timestamped [Observations](https://hl7.org/fhir/R4/observation.html) for measurements. Store an opaque athlete/episode key, feature availability time, laterality, units, source, measurement confidence, and freshness. Access raw clinical records only in the medical environment; public demo and coaching views should not expose them. For UK teams, health data are [special-category data](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/special-category-data/what-is-special-category-data/); establish the lawful basis, Article 9 condition, purpose restriction, access audit and retention before any real ingest.
+
+## Rendering and compute
+
+- **Live interactive:** Browser Three.js/WebGL is enough for the replay and independent of Modal scoring. The checked Devin shell had no working NVIDIA driver; the measured Tesla T4 belongs to **Modal**, not Devin.
+- **Offline cinematic replay:** Modal [Blender GPU render](https://modal.com/docs/examples/blender_video) is the first GPU-rendering spike. Benchmark the same licensed stadium scene on T4 versus L4 or L40S with frame time and spend. Use runs to produce cached output rather than blocking playback.
+- **Engine streaming:** A [GPU Sandbox](https://modal.com/docs/guide/gpu) can isolate a headed Unity/Unreal experiment, but CUDA success does not demonstrate Vulkan/EGL, NVENC or low-latency WebRTC. For Unreal Pixel Streaming, prototype the exact engine image and target GPU/driver for one connection, then test TURN/networking and concurrency. Treat this as an experiment, not a current deployment.
+- **Stack:** ClickHouse materializes de-identified player-minute and zone exposures; Modal executes feature/physics and rendering jobs; Anthropic can draft grounded review notes from a fixed package of public or authorized derived facts with citations and missingness. Neither the LLM nor the UI invents health data or makes clearance decisions.
