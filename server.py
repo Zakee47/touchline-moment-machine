@@ -1,9 +1,10 @@
 import logging
+import os
 from pathlib import Path
 from typing import Annotated, Literal
 
 import modal
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -14,6 +15,7 @@ from load_model import impact_features, load_features
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 MODAL_APP = "touchline-moment-machine"
+TRUSTED_PROXY_IP = os.getenv("TOUCHLINE_TRUSTED_PROXY_IP")
 app = FastAPI(title="Touchline Moment Machine")
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,27 @@ class WhatIfRequest(BaseModel):
     player: PlayerState
     scenario: Literal["keep_on_10m", "sub_now", "manage_load", "tough_tackle_risk"]
     context: MatchdayContext = Field(default_factory=MatchdayContext)
+
+
+def require_billable_access(request: Request):
+    peer = request.client.host if request.client else None
+    if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        raise HTTPException(403, "Cross-site workload requests are disabled.")
+
+    # With --no-proxy-headers this is the connection peer, never a forwarded IP.
+    if TRUSTED_PROXY_IP:
+        if peer != TRUSTED_PROXY_IP:
+            raise HTTPException(403, "Use the authenticated demo proxy.")
+        return
+
+    local = (
+        peer in {"127.0.0.1", "::1"}
+        and request.url.hostname in {"localhost", "127.0.0.1", "::1"}
+        and not any(h == "forwarded" or h.startswith("x-forwarded-") for h in request.headers)
+    )
+    origin = request.headers.get("origin")
+    if not local or (origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}"):
+        raise HTTPException(403, "Modal workloads are local-only by default.")
 
 
 def remote(name, *args):
@@ -98,7 +121,7 @@ def bodypose():
     return FileResponse(DATA / "bodypose_clip.json", media_type="application/json")
 
 
-@app.post("/api/score-gpu")
+@app.post("/api/score-gpu", dependencies=[Depends(require_billable_access)])
 def score_gpu(body: ScoreRequest):
     try:
         for row in body.player_kinematics:
@@ -111,7 +134,7 @@ def score_gpu(body: ScoreRequest):
     return remote("score_window_gpu", body.player_kinematics)
 
 
-@app.post("/api/what-if")
+@app.post("/api/what-if", dependencies=[Depends(require_billable_access)])
 def what_if(body: WhatIfRequest):
     result = remote("run_what_if_sandbox", body.player.model_dump(), body.scenario)
     return apply_context(result, body.context)
@@ -123,4 +146,4 @@ app.mount("/", StaticFiles(directory=ROOT / "web" / "dist", html=True, check_dir
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000, proxy_headers=False)

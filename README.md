@@ -33,10 +33,18 @@ python -m pip install -r requirements.txt
 npm --prefix web ci
 npm --prefix web run build
 modal deploy modal_app.py
-uvicorn server:app --port 8000
+python server.py
 ```
 
 Open <http://127.0.0.1:8000>. The replay works without a Modal deployment; the score and what-if buttons require one.
+
+The server binds to loopback. By default, only direct local requests can start billable GPU scoring or sandbox simulations.
+
+For a private demo, configure the reverse proxy to authenticate every request and restrict the backend port to that proxy. Set `TOUCHLINE_TRUSTED_PROXY_IP` to its exact connection address. For a proxy on the same host, run `TOUCHLINE_TRUSTED_PROXY_IP=127.0.0.1 python server.py`. For a separate proxy, bind to the backend’s private interface and disable forwarded IP handling so the app checks the proxy’s address. For example, with proxy `10.0.0.5` and backend `10.0.0.6`, run
+
+```sh
+TOUCHLINE_TRUSTED_PROXY_IP=10.0.0.5 uvicorn server:app --host 10.0.0.6 --port 8000 --no-proxy-headers
+```
 
 To regenerate the replay instead of using the bundled outputs, fetch the raw 89.5 MB tracking file first:
 
