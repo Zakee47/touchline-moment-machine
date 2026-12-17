@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, watchlist } from './playback.js'
+import { anatomyViewerUrl, clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, watchlist } from './playback.js'
 import { readFileSync } from 'node:fs'
+
+test('anatomy uses zero-based viewer tiers with a low-load fallback for unscored frames', () => {
+  for (const [tier, index] of [[null, 0], [0, 0], [1, 0], [2, 1], [3, 2], [4, 3]]) {
+    assert.equal(anatomyViewerUrl(tier), `/anatomy.html?tier=${index}&cam=decel`)
+  }
+})
 
 const frames = [
   { t: 0, p: 1, ball: [0, 2, 4], players: [[7, 0, 0, 8, 85, 4]] },

@@ -6,6 +6,11 @@ export const tiers = [
   { label: 'Red zone', color: '#f53b3a' },
 ]
 
+export function anatomyViewerUrl(tier) {
+  const index = Math.max(0, Math.min(3, (tier ?? 0) - 1))
+  return `/anatomy.html?tier=${index}&cam=decel`
+}
+
 export function frameIndex(frames, t) {
   if (!frames.length) return -1
   let lower = 0

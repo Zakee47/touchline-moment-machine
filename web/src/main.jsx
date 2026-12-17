@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Footage } from './Footage.jsx'
 import { Drone } from './Drone.jsx'
 import { Pitch, Skeleton } from './Scenes.jsx'
-import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, tiers, watchlist } from './playback.js'
+import { anatomyViewerUrl, clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, tiers, watchlist } from './playback.js'
 import './styles.css'
 
 const root = document.getElementById('root')
@@ -155,7 +155,7 @@ function Inspector({ player, roster, onSelect, sample, clip, review, exactMoment
     <dialog ref={modal} onClose={() => setReference(null)} aria-label="Reference models">
       <div className="panel-heading"><strong>{reference} · Illustrative reference, not the selected player</strong>
         <button className="secondary" onClick={() => modal.current.close()}>Close</button></div>
-      {reference === 'Anatomy' && <iframe title="Interactive anatomy illustration" src={`/anatomy.html?tier=${tier || 1}&cam=decel`} />}
+      {reference === 'Anatomy' && <iframe title="Interactive anatomy illustration" src={anatomyViewerUrl(tier)} />}
       {reference === 'Tackle' && <>
         <video controls autoPlay muted loop playsInline src="/redzone.mp4" />
         <p>MuJoCo · Synthetic comparison rendered on Modal L4. <a href="/forces.png" target="_blank" rel="noreferrer">View simulated forces</a></p>
