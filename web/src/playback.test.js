@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, watchlist } from './playback.js'
+import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, watchlist } from './playback.js'
 import { readFileSync } from 'node:fs'
 
 const frames = [
@@ -65,6 +65,18 @@ test('impact context ignores teammates and missing exposure', () => {
   assert.deepEqual(getImpactContext(run, 0.5, 99, ids), {})
 })
 
+test('Valadon at 25:23 retains his own workload between frames, not the featured player’s', () => {
+  const match = JSON.parse(readFileSync(new URL('../../data/match_summary.json', import.meta.url)))
+  const frames = JSON.parse(readFileSync(new URL('../../data/playback_frames.json', import.meta.url)))
+  const player = match.players.find(p => p.name === 'J. Valadon')
+  const sample = interpolate(frames, 1523.25).players.find(row => row[0] === player.id)
+  assert.deepEqual(sample.slice(4, 6), [75, 3])
+  assert.deepEqual(scoringRow(sample, player, { acceleration: 0, nearest_opponent_m: 2 }), {
+    ...player.season_baselines, player_id: player.id, speed: 3.9831414, acceleration: -7.635803,
+    hsr_distance_60s: 1.2217646, sprint_distance_60s: 0, hard_decels_60s: 2, nearest_opponent_m: 2,
+  })
+})
+
 test('White 2 frame 206: both markers and the workload flag use the same observation', () => {
   const { summary, frames } = JSON.parse(readFileSync(new URL('../public/soccertrack/clip.json', import.meta.url)))
   const roster = new Map(summary.players.map(p => [p.id, p]))
@@ -74,6 +86,8 @@ test('White 2 frame 206: both markers and the workload flag use the same observa
   assert.equal(rows.length, 22)
   assert.equal(rows[0].player.name, 'White 2')
   assert.equal(rows[0].score, 85)
+  assert.deepEqual(scoringRow(frame.players.find(r => r[0] === 102), roster.get(102), {}),
+    summary.key_moments[1].kinematics)
   assert.equal(rows[0].possibleContact, true)
   assert.ok(rows[0].delta > 0)
   assert.ok(Math.abs(getImpactContext(frames, frame.t, 102, roster).acceleration + 5.162) < .01)

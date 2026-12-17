@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Footage } from './Footage.jsx'
 import { Drone } from './Drone.jsx'
 import { Pitch, Skeleton } from './Scenes.jsx'
-import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, tiers, watchlist } from './playback.js'
+import { clock, getFrame, getImpactContext, interpolate, matchSeconds, movementVector, percentOfPsv99, scoringRow, tiers, watchlist } from './playback.js'
 import './styles.css'
 
 const root = document.getElementById('root')
@@ -275,9 +275,8 @@ function Replay({ drone, changeFeed }) {
     setGpuError('')
     try {
       const context = getImpactContext(frames, t, selected, playerById)
-      const metrics = sample[8]
-      const row = { ...context, ...(moment?.kinematics ?? { player_id: selected, ...player.season_baselines, speed: sample[3] }) }
-      if (metrics) Object.assign(row, { acceleration: metrics[0], hsr_distance_60s: metrics[1], sprint_distance_60s: metrics[2], hard_decels_60s: metrics[3] })
+      if (!sample[8]) throw new Error('No workload window available for this frame.')
+      const row = scoringRow(sample, player, context)
       const result = await request('score-gpu', { player_kinematics: [row] })
       setGpu({ ...result, basis: `${player.name} at ${clock(relativeClock)}`, t })
     } catch (error) { setGpuError(error.message) }

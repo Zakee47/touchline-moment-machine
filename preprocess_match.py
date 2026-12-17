@@ -138,12 +138,17 @@ def track_match(tracking_path, match, baselines):
                             "kinematics": {k: round(v, 3) if isinstance(v, float) else v for k, v in row.items()},
                         }
                 if render:
-                    player_rows.append([
-                        player_id, round(x, 2), round(y, 2),
-                        round(stats["speed"], 2) if stats is not None else None,
-                        score["risk_score"] if stats is not None else None,
-                        score["tier"] if stats is not None else None,
-                    ])
+                    sample = [player_id, round(x, 2), round(y, 2)]
+                    if stats is None:
+                        sample.extend([None, None, None])
+                    else:
+                        # Match SoccerTrack's layout: positions 6–7 are optional video coordinates.
+                        metrics = [round(stats[k], 7) for k in (
+                            "acceleration", "hsr_distance_60s", "sprint_distance_60s", "hard_decels_60s",
+                        )]
+                        sample.extend([round(stats["speed"], 7), score["risk_score"], score["tier"],
+                                       None, None, metrics])
+                    player_rows.append(sample)
             if render:
                 ball = record["ball_data"]
                 playback.append({"t": t, "p": period, "ball": [ball[k] for k in ("x", "y", "z")], "players": player_rows})

@@ -110,6 +110,14 @@ export function movementVector(frames, t, playerId) {
   return null
 }
 
+export function scoringRow(sample, player, context) {
+  const [acceleration, hsr_distance_60s, sprint_distance_60s, hard_decels_60s] = sample[8]
+  return {
+    ...context, ...player.season_baselines, player_id: sample[0], speed: sample[3],
+    acceleration, hsr_distance_60s, sprint_distance_60s, hard_decels_60s,
+  }
+}
+
 export function getImpactContext(frames, time, playerId, playerById) {
   const active = getFrame(frames, time)
   const player = active?.players.find((row) => row[0] === playerId)

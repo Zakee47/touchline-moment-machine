@@ -65,6 +65,12 @@ class PreprocessTests(unittest.TestCase):
             self.assertEqual([frame["t"] for frame in playback], [0.0, 0.5, 1.0])
             self.assertEqual(playback[0]["players"][0][3:], [None, None, None])
             self.assertEqual(playback[-1]["players"][0][:4], [42, 8.0, 0, 8.0])
+            sample = playback[-1]["players"][0]
+            self.assertEqual(sample[8], [0, 4, 4, 0])
+            accel, hsr, sprint, brakes = sample[8]
+            rescored = score_row(dict(player_id=42, psv99=28.8, speed=sample[3], acceleration=accel,
+                                      hsr_distance_60s=hsr, sprint_distance_60s=sprint, hard_decels_60s=brakes))
+            self.assertEqual(sample[4], rescored["risk_score"])
             self.assertEqual(summary["players"][0]["season_baselines"], {"psv99": 28.8})
             self.assertEqual(summary["minute_stats"][0]["kinematic_samples"], 5)
             self.assertEqual(summary["key_moments"][0]["player_id"], 42)
